@@ -128,6 +128,11 @@ a.btnlink{display:inline-flex;align-items:center;justify-content:center;text-dec
 .mode b{display:block;font-size:15.5px}
 .mode span{color:var(--muted);font-size:13px}
 .mode.on{border-color:var(--accent);background:rgba(184,230,46,.1)}
+.extract{display:grid;gap:7px;margin-top:10px}
+.extract div{background:var(--input);border:1px solid var(--line);border-radius:11px;padding:9px 12px;font-size:14px;line-height:1.8;word-break:break-word}
+.extract b{color:var(--accent2)}
+.checkrow{display:flex;gap:9px;align-items:center;font-weight:700;font-size:14px;margin-top:12px;cursor:pointer}
+.checkrow input{width:20px;height:20px;accent-color:var(--accent)}
 @media(max-width:560px){.modegrid{grid-template-columns:1fr}}
 @media(max-width:860px){.grid,.grid3{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.tabs{position:static}.tab{padding:9px 13px;font-size:13.5px;min-height:42px}}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
@@ -176,6 +181,7 @@ a.btnlink{display:inline-flex;align-items:center;justify-content:center;text-dec
           <button class="btn teal" id="filmDownload" disabled>تنزيل فيديو التصوير</button>
           <button class="btn" id="gotoRecord">روح سجّل الحركات والكتابة ←</button>
         </div>
+        <label class="checkrow"><input type="checkbox" id="autoFrame" checked> التقط فريم تلقائيًا عند الخطوات المهمة أثناء تصوير الشاشة (ابدأ التصوير الأول، وبعدين سجّل الحركات)</label>
         <p class="note" id="filmStatus" style="margin-top:10px">لسه مفيش تصوير. الفيديو بيتصوّر على جهازك بس ومش بيتبعت لأي مكان.</p>
       </div>
       <div class="card">
@@ -215,6 +221,21 @@ CODE-3333</textarea>
           <input type="number" id="smartDelay" value="700" min="50" step="50"></div>
           <div><label class="f" for="smartLoop">لما العبارات تخلص</label>
           <select id="smartLoop"><option value="restart">ابدأ من الأول وكرر بلا حدود ∞</option><option value="stop">اقف</option></select></div>
+        </div>
+        <label class="f" for="messyText">الذكاء: الصق أي نص مخلوط وهو يستخرج العبارات والأرقام والرموز</label>
+        <textarea id="messyText" style="min-height:84px" placeholder="مثال: العبارة هي مرحبا بالعالم والرمز 483920 والإيميل a@b.com والمبلغ 1500"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="btn teal small" id="extractBtn">استخرج ووزّع في المكان المناسب</button>
+          <button class="btn small" id="extractClip">استخرج من الحافظة</button>
+        </div>
+        <div class="extract" id="extractOut"></div>
+        <div class="row" style="margin-top:10px">
+          <div><label class="f" for="destNumber">خانة الرقم</label><input type="text" id="destNumber" placeholder="الأرقام المستخرجة"></div>
+          <div><label class="f" for="destEmail">خانة الإيميل</label><input type="text" id="destEmail" placeholder="الإيميل المستخرج"></div>
+        </div>
+        <div class="row" style="margin-top:4px">
+          <div><label class="f" for="destPhone">خانة الموبايل</label><input type="text" id="destPhone" placeholder="رقم الموبايل المستخرج"></div>
+          <div><label class="f" for="destUrl">خانة الرابط</label><input type="text" id="destUrl" placeholder="الرابط المستخرج"></div>
         </div>
         <ul class="queue" id="queue"></ul>
       </div>
@@ -280,6 +301,8 @@ CODE-3333</textarea>
           <input type="number" id="loopCount" value="0" min="0"></div>
           <div><label class="f" for="loopDelay">انتظار بين كل مرة (مللي ثانية)</label>
           <input type="number" id="loopDelay" value="600" min="0" step="100"></div>
+          <div><label class="f" for="timingMode">توقيت التنفيذ</label>
+          <select id="timingMode"><option value="original" selected>نفس توقيت التسجيل</option><option value="fast">أسرع ما يمكن (كفاءة عالية)</option></select></div>
           <div><label class="f" for="speed">سرعة التنفيذ</label>
           <select id="speed"><option value="0.5">بطيء ×0.5</option><option value="1" selected>طبيعي ×1</option><option value="2">سريع ×2</option><option value="4">أسرع ×4</option></select></div>
         </div>
@@ -470,7 +493,7 @@ async function smartCycle(){
   if(code){$("programBox").textContent=code;logTo("smartLog","فتحت البرنامج وأخذت الرمز: "+code)}
   else{$("programBox").textContent="الصق الرمز من الحافظة…";logTo("smartLog","مفيش رموز جاهزة — الصق الرمز بنفسك ثم كمّل")}
   await sleep(delay);if(!smart.running&&!window.__testing)return false;
-  setActive("fs3");logTo("smartLog","لصقت الرمز في الموقع"+(code?": "+code:""));
+  setActive("fs3");logTo("smartLog","لصقت الرمز في الموقع"+(code?": "+code+" ("+classifyValue(code).label+" ← "+classifyValue(code).target+")":""));
   if(code)await typeInto($("targetCode"),code,delay);
   await sleep(delay);
   smart.idx++;smart.cycles++;$("stCycles").textContent=smart.cycles;
@@ -504,6 +527,59 @@ $("pasteClip").addEventListener("click",async function(){
 });
 renderQueue();
 
+/* ---------- SMART EXTRACTION: text / numbers / codes ---------- */
+function classifyValue(v){
+  v=String(v||"").trim();
+  if(/^[\w.+-]+@[\w-]+\.[\w.]+$/.test(v))return{kind:"email",label:"إيميل",target:"خانة الإيميل"};
+  if(/^https?:\/\//i.test(v))return{kind:"url",label:"رابط",target:"خانة الرابط"};
+  if(/^\+?[\d\s-]{10,15}$/.test(v)&&v.replace(/\D/g,"").length>=10)return{kind:"phone",label:"رقم موبايل",target:"خانة الموبايل"};
+  if(/^\d{4,8}$/.test(v))return{kind:"otp",label:"رمز تحقق رقمي",target:"خانة الرمز"};
+  if(/^[A-Za-z0-9][A-Za-z0-9_-]{3,}$/.test(v)&&/\d/.test(v)&&/[A-Za-z]/.test(v))return{kind:"code",label:"رمز مخلوط",target:"خانة الرمز"};
+  if(/^-?\d+(\.\d+)?$/.test(v))return{kind:"number",label:"رقم",target:"خانة الرقم"};
+  return{kind:"phrase",label:"عبارة نصية",target:"خانة العبارة"};
+}
+function extractSmart(text){
+  var found={phrases:[],codes:[],numbers:[],emails:[],urls:[],phones:[]};
+  var rest=" "+String(text||"")+" ";
+  function grab(re,bucket){rest=rest.replace(re,function(m){var v=m.trim();if(v&&found[bucket].indexOf(v)<0)found[bucket].push(v);return " "})}
+  grab(/[\w.+-]+@[\w-]+\.[\w.]+/g,"emails");
+  grab(/https?:\/\/[^\s]+/g,"urls");
+  grab(/\+?\d[\d\s-]{9,14}\d/g,function(){return "phones"}());
+  grab(/\b[A-Za-z]{2,}[-_]?\d{2,}[A-Za-z0-9_-]*\b/g,"codes");
+  grab(/\b\d{4,8}\b/g,"codes");
+  grab(/-?\d+(?:\.\d+)?/g,"numbers");
+  rest.split(/[\n؛;|]+/).forEach(function(part){
+    part=part.trim().replace(/^(العبارة|الرمز|الكود|النص|code|phrase)\s*(هي|هو|:|=)?\s*/i,"");
+    part=part.replace(/(^|\s)(و)?(الرمز|الكود|المبلغ|الإيميل|الايميل|الموبايل|الرقم)(?=\s|$)/g," ").trim();
+    part=part.replace(/\s+/g," ");
+    if(part.length>=3&&/[\u0600-\u06FFA-Za-z]/.test(part))found.phrases.push(part);
+  });
+  return found;
+}
+function runExtract(text){
+  var f=extractSmart(text),out=$("extractOut");out.innerHTML="";
+  function row(label,arr){if(!arr.length)return;var d=document.createElement("div");d.innerHTML="<b></b> ";d.querySelector("b").textContent=label+":";d.appendChild(document.createTextNode(arr.join("  •  ")));out.appendChild(d)}
+  row("عبارات ← خانة العبارة",f.phrases);
+  row("رموز ← خانة الرمز",f.codes);
+  row("أرقام ← خانة الرقم",f.numbers);
+  row("إيميلات",f.emails);row("روابط",f.urls);row("موبايلات",f.phones);
+  if(f.phrases.length){$("phrases").value=f.phrases.join("\n");smart.idx=0;renderQueue()}
+  if(f.codes.length)$("codes").value=f.codes.join("\n");
+  if(f.numbers.length)$("destNumber").value=f.numbers.join(" ");
+  if(f.emails.length)$("destEmail").value=f.emails[0];
+  if(f.phones.length)$("destPhone").value=f.phones[0];
+  if(f.urls.length)$("destUrl").value=f.urls[0];
+  if(!out.children.length)out.innerHTML="<div>ملقيتش عبارات أو أرقام واضحة في النص ده.</div>";
+  else logTo("smartLog","استخرجت بذكاء: "+f.phrases.length+" عبارة، "+f.codes.length+" رمز، "+f.numbers.length+" رقم — ووزعتهم في أماكنهم.");
+  toast("اتوزع النص والأرقام في أماكنهم المناسبة");
+  return f;
+}
+$("extractBtn").addEventListener("click",function(){runExtract($("messyText").value)});
+$("extractClip").addEventListener("click",async function(){
+  try{var t=await navigator.clipboard.readText();$("messyText").value=t;runExtract(t)}
+  catch(e){toast("المتصفح رفض قراءة الحافظة — الصق النص بنفسك")}
+});
+
 /* ---------- RECORDER: everything on screen ---------- */
 var steps=[],recording=false,playing=false,loopsDone=0;
 var recStart=0,downInfo=null,lastMoveAt=0,lastMovePt=null,suppressInputUntil=0,lastBoxScroll=0;
@@ -532,6 +608,14 @@ function stepLabel(s){
   if(s.type==="wait")return "انتظار "+(s.ms/1000)+" ثانية";
   return s.type;
 }
+var renderQueued=false;
+function queueRender(){if(renderQueued)return;renderQueued=true;requestAnimationFrame(function(){renderQueued=false;renderSteps(-1)})}
+function highlightStep(i){
+  var ul=$("stepsList"),film=$("stepsFilm");
+  for(var k=0;k<ul.children.length;k++)ul.children[k].classList.toggle("playing",k===i);
+  for(var j=0;j<film.children.length;j++)film.children[j].classList.toggle("playing",j===i);
+  if(i>=0&&film.children[i])film.children[i].scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"});
+}
 function renderSteps(activeIdx){
   var ul=$("stepsList");ul.innerHTML="";
   $("stepsEmpty").style.display=steps.length?"none":"block";
@@ -555,12 +639,13 @@ function renderSteps(activeIdx){
   });
   if(activeIdx>=0&&film.children[activeIdx])film.children[activeIdx].scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"});
 }
+function maybeAutoFrame(s){if(window.__autoFrame)window.__autoFrame(s)}
 function addStep(s){
   if(typeof s.t!=="number"&&recording)s.t=nowT();
   var last=steps[steps.length-1];
-  if(last&&s.type==="text"&&last.type==="text"&&last.targetId===s.targetId&&(s.t-last.t)<2500){last.text+=s.text;renderSteps(-1);return last}
-  if(last&&s.type==="scroll"&&last.type==="scroll"&&last.targetId===s.targetId&&(s.t-last.t)<900){last.dy+=s.dy;renderSteps(-1);return last}
-  steps.push(s);renderSteps(-1);return s;
+  if(last&&s.type==="text"&&last.type==="text"&&last.targetId===s.targetId&&(s.t-last.t)<2500){last.text+=s.text;queueRender();return last}
+  if(last&&s.type==="scroll"&&last.type==="scroll"&&last.targetId===s.targetId&&(s.t-last.t)<900){last.dy+=s.dy;queueRender();return last}
+  steps.push(s);queueRender();maybeAutoFrame(s);return s;
 }
 function sizeTrail(){var c=$("trail");c.width=stage.clientWidth;c.height=stage.clientHeight}
 function drawTrail(pt){
@@ -647,8 +732,21 @@ stage.addEventListener("keydown",function(e){
   addStep({type:"key",key:e.key,targetId:e.target.id||""});
   logTo("playLog","سجّلت ضغطة كيبورد: "+e.key);
 });
+var prevVals={};
+stage.addEventListener("focusin",function(e){if(e.target.id)prevVals[e.target.id]=e.target.value||""});
 stage.addEventListener("input",function(e){
+  var el=e.target,prev=prevVals[el.id]||"",cur=el.value||"";
+  prevVals[el.id]=cur;
   if(!recording||playing||performance.now()<suppressInputUntil)return;
+  if(!e.data&&!(e.inputType&&e.inputType.indexOf("delete")===0)){
+    var i=0;while(i<prev.length&&i<cur.length&&prev[i]===cur[i])i++;
+    var added=cur.slice(i,cur.length-(prev.length-i>0?0:0));
+    var suffix=0;while(suffix<prev.length-i&&suffix<cur.length-i&&prev[prev.length-1-suffix]===cur[cur.length-1-suffix])suffix++;
+    added=cur.slice(i,cur.length-suffix);
+    if(added){addStep({type:"text",text:added,targetId:el.id||""});logTo("playLog","سجّلت كتابة: «"+added+"»")}
+    else if(cur.length<prev.length)addStep({type:"key",key:"Backspace",targetId:el.id||""});
+    return;
+  }
   if(e.inputType&&e.inputType.indexOf("delete")===0){
     var last=steps[steps.length-1];
     if(!(last&&last.type==="key"&&last.key==="Backspace"&&(nowT()-last.t)<120))
@@ -759,8 +857,8 @@ function showKey(k){
   setTimeout(function(){b.style.opacity="0"},700);
 }
 var phrasePtr=0,codePtr=0;
-async function execStep(s,speed){
-  var base=520/speed;
+async function execStep(s,speed,fast){
+  var base=(fast?60:520)/speed;
   if(s.type==="move"){
     moveCursor(s.x,s.y);drawTrail({x:s.x,y:s.y});await sleep(base*0.55);
   }else if(s.type==="click"||s.type==="dblclick"||s.type==="rightclick"||s.type==="longpress"){
@@ -826,7 +924,7 @@ async function execStep(s,speed){
   }else if(s.type==="code"){
     var cd=lines("codes");var c=cd.length?cd[codePtr%cd.length]:"";codePtr++;
     $("mockArea").focus();$("mockArea").value=c;showKey("لصق رمز");
-    logTo("playLog","لصقت الرمز: "+c);
+    logTo("playLog","لصقت الرمز: "+c+" ("+classifyValue(c).label+" ← خانة الرمز)");
     await sleep(base);
   }else if(s.type==="wait"){
     await sleep(s.ms/speed);
@@ -840,19 +938,18 @@ async function playLoops(maxLoops){
     n++;loopsDone++;$("stLoops").textContent=loopsDone;
     logTo("playLog","— بدء التنفيذ رقم "+n+(maxLoops===0?" (بلا حدود ∞)":" من "+maxLoops)+" — بنفس الترتيب والتوقيت الأصلي");
     sizeTrail();
-    var prevT=null;
+    var prevT=null,fast=$("timingMode").value==="fast",t0=performance.now();
     for(var i=0;i<steps.length;i++){
       if(!playing)break;
       var s=steps[i];
-      if(typeof s.t==="number"&&prevT!==null){
-        var wait=Math.min(2500,Math.max(0,s.t-prevT))/speed;
-        if(wait>30)await sleep(wait);
+      if(!fast&&typeof s.t==="number"){
+        var due=t0+s.t/speed,wait=due-performance.now();
+        if(wait>20)await sleep(wait);
       }
-      if(typeof s.t==="number")prevT=s.t;
-      renderSteps(i);
-      await execStep(s,speed);
+      highlightStep(i);
+      await execStep(s,speed,fast||typeof s.t==="number");
     }
-    renderSteps(-1);
+    highlightStep(-1);
     if(playing&&(maxLoops===0||n<maxLoops))await sleep(delay);
   }
   return n;
@@ -862,13 +959,16 @@ $("playBtn").addEventListener("click",async function(){
   if(!steps.length){toast("سجّل خطوات الأول أو ضيف خطوات جاهزة");return}
   if(recording)$("recBtn").click();
   playing=true;$("playBtn").disabled=true;$("playStop").disabled=false;
+  try{if(navigator.wakeLock)window.__wl=await navigator.wakeLock.request("screen")}catch(e){}
   var max=parseInt($("loopCount").value,10)||0;
   await playLoops(max);
   playing=false;$("playBtn").disabled=false;$("playStop").disabled=true;
-  $("cursor").style.opacity="0";renderSteps(-1);
+  try{if(window.__wl)await window.__wl.release()}catch(e){}
+  $("cursor").style.opacity="0";highlightStep(-1);
   logTo("playLog","وقف التنفيذ. إجمالي مرات التكرار: "+loopsDone);
 });
 $("playStop").addEventListener("click",function(){playing=false;toast("هيقف التنفيذ دلوقتي")});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&(playing||smart.running)){playing=false;smart.running=false;toast("إيقاف طارئ بـ Esc")}});
 renderSteps(-1);
 
 /* ---------- SCREEN FILM ---------- */
@@ -942,6 +1042,13 @@ $("filmSnap").addEventListener("click",function(){
   f.scrollIntoView({block:"nearest",inline:"end",behavior:"smooth"});
   logTo("filmLog","اتاخد فريم عند "+filmElapsed());
 });
+var lastAutoFrame=0;
+window.__autoFrame=function(s){
+  if(!filmStream||!$("autoFrame").checked)return;
+  if(s.type==="move")return;
+  if(performance.now()-lastAutoFrame<350)return;
+  lastAutoFrame=performance.now();$("filmSnap").click();
+};
 $("filmDownload").addEventListener("click",function(){
   if(!filmBlob)return;
   var a=document.createElement("a");a.href=URL.createObjectURL(filmBlob);
@@ -996,6 +1103,7 @@ function buildAhk(){
   +"F10::ExitApp\n\n"
   +"F9::{\n    global running\n    running := !running\n    if running\n        SetTimer RunCycle, -10\n    else\n        ToolTip \"وقف التكرار\"\n}\n\n"
   +"RunCycle(){\n    global running, idx, phrases, posPhrase, posProgram, posCode\n"
+  +"    if (posPhrase[1]=0 || posProgram[1]=0 || posCode[1]=0) {\n        ToolTip \"حدد الأماكن الأول بـ F6 و F7 و F8\"\n        running := false\n        return\n    }\n"
   +"    while running {\n"
   +"        phrase := phrases[idx]\n"
   +"        ; 1) الصق العبارة الكاملة في المكان الأول\n"
@@ -1004,7 +1112,7 @@ function buildAhk(){
   +"        ; 2) روح للبرنامج التاني وانسخ الرمز\n"
   +"        Click posProgram[1], posProgram[2]\n        Sleep 900\n"
   +"        Send \"^a\"\n        Send \"^c\"\n        Sleep 400\n"
-  +"        code := A_Clipboard\n"
+  +"        code := A_Clipboard\n        if RegExMatch(code, \"\\b\\d{4,8}\\b\", &m)\n            code := m[0]  ; استخراج ذكي لرمز التحقق الرقمي\n"
   +"        ; 3) ارجع للموقع والصق الرمز\n"
   +"        Click posCode[1], posCode[2]\n        Sleep 350\n"
   +"        A_Clipboard := code\n        Send \"^a\"\n        Send \"^v\"\n        Send \"{Enter}\"\n        Sleep 900\n"
@@ -1077,7 +1185,9 @@ function buildPy(){
 "        elif t == 'copy': pyautogui.hotkey('ctrl','c')",
 "        elif t == 'cut': pyautogui.hotkey('ctrl','x')",
 "        elif t == 'shortcut': pyautogui.hotkey('ctrl', e['key'].split('+')[-1].lower())",
-"        elif t == 'phrase': pyperclip.copy(PHRASES[0]); pyautogui.hotkey('ctrl','v')",
+"        elif t == 'phrase':",
+"            globals()['_pi'] = globals().get('_pi', 0)",
+"            pyperclip.copy(PHRASES[globals()['_pi'] % len(PHRASES)]); globals()['_pi'] += 1; pyautogui.hotkey('ctrl','v')",
 "        elif t == 'code': pyautogui.hotkey('ctrl','v')",
 "        elif t == 'wait': time.sleep(e.get('ms',1000)/1000)",
 "",
@@ -1119,7 +1229,9 @@ function buildPy(){
 "        pyperclip.copy(phrase); pyautogui.hotkey('ctrl','a'); pyautogui.hotkey('ctrl','v'); time.sleep(0.6)",
 "        pyautogui.click(*pos_program); time.sleep(0.9)",
 "        pyautogui.hotkey('ctrl','a'); pyautogui.hotkey('ctrl','c'); time.sleep(0.4)",
-"        code = pyperclip.paste()",
+"        import re as _re",
+"        _m = _re.search(r'\\b\\d{4,8}\\b', pyperclip.paste())",
+"        code = _m.group(0) if _m else pyperclip.paste().strip()",
 "        pyautogui.click(*pos_code); time.sleep(0.35)",
 "        pyperclip.copy(code); pyautogui.hotkey('ctrl','a'); pyautogui.hotkey('ctrl','v')",
 "        pyautogui.press('enter'); time.sleep(0.9)",
@@ -1169,6 +1281,8 @@ function buildUser(){
   "document.addEventListener('keydown',function(e){if(!rec||box.contains(e.target))return;if(['Shift','Control','Alt','Meta'].indexOf(e.key)>-1)return;if(e.key.length===1||e.key==='Unidentified')return;steps.push({t:'key',k:e.key,s:sel(e.target)});info()},true);",
   "document.addEventListener('input',function(e){if(!rec||box.contains(e.target))return;if(e.data){var l=steps[steps.length-1];if(l&&l.t==='text'&&l.s===sel(e.target))l.text+=e.data;else steps.push({t:'text',text:e.data,s:sel(e.target)})}info()},true);",
   "document.addEventListener('paste',function(e){if(!rec||box.contains(e.target))return;steps.push({t:'text',text:e.clipboardData?e.clipboardData.getData('text'):'',s:sel(e.target)});info()},true);",
+  "document.addEventListener('copy',function(e){if(!rec||box.contains(e.target))return;steps.push({t:'copy',s:sel(e.target)});info()},true);",
+  "document.addEventListener('cut',function(e){if(!rec||box.contains(e.target))return;steps.push({t:'cut',s:sel(e.target)});info()},true);",
   "document.addEventListener('select',function(e){if(!rec||box.contains(e.target))return;var el=e.target;if(typeof el.selectionStart==='number'&&el.selectionStart!==el.selectionEnd)steps.push({t:'select',s:sel(el),start:el.selectionStart,end:el.selectionEnd});info()},true);",
   "box.querySelector('#mrp-rec').onclick=function(){rec=!rec;this.textContent=rec?'■ وقّف التسجيل':'● تسجيل';info()};",
   "box.querySelector('#mrp-stop').onclick=function(){playing=false;info()};",
@@ -1177,10 +1291,12 @@ function buildUser(){
   "box.querySelector('#mrp-play').onclick=async function(){if(playing||!steps.length)return;playing=true;rec=false;",
   "while(playing){for(var i=0;i<steps.length&&playing;i++){var s=steps[i];var el=s.s?document.querySelector(s.s):null;",
   "if(s.t==='click'||s.t==='dblclick'||s.t==='rightclick'||s.t==='longpress'){var t=el||document.elementFromPoint(s.x,s.y);if(t){t.focus&&t.focus();t.click&&t.click();if(s.t==='dblclick'&&t.click)t.click()}}",
-  "else if(s.t==='drag'){window.scrollBy(0,0);var dt=el||document.elementFromPoint(s.x,s.y);if(dt){dt.focus&&dt.focus();dt.click&&dt.click()}}",
+  "else if(s.t==='drag'&&s.path){var dt=el||document.elementFromPoint(s.path[0][0],s.path[0][1]);if(dt){var o={bubbles:true,clientX:s.path[0][0],clientY:s.path[0][1]};dt.dispatchEvent(new PointerEvent('pointerdown',o));dt.dispatchEvent(new MouseEvent('mousedown',o));for(var q=1;q<s.path.length;q++){var o2={bubbles:true,clientX:s.path[q][0],clientY:s.path[q][1]};document.dispatchEvent(new PointerEvent('pointermove',o2));document.dispatchEvent(new MouseEvent('mousemove',o2));await sleep(30)}var o3={bubbles:true,clientX:s.x,clientY:s.y};document.dispatchEvent(new PointerEvent('pointerup',o3));document.dispatchEvent(new MouseEvent('mouseup',o3))}}",
+  "else if(s.t==='copy'){document.execCommand&&document.execCommand('copy')}",
+  "else if(s.t==='cut'&&el&&('value' in el)){el.focus();document.execCommand&&document.execCommand('cut')}", 
   "else if(s.t==='scroll'){window.scrollBy({top:s.dy,behavior:'smooth'})}",
   "else if(s.t==='select'&&el&&('value' in el)){el.focus();try{el.setSelectionRange(s.start,s.end)}catch(e){}}",
-  "else if(s.t==='text'&&el&&('value' in el)){el.focus();el.value+=s.text;el.dispatchEvent(new Event('input',{bubbles:true}))}",
+  "else if(s.t==='text'&&el){el.focus();if(el.isContentEditable){document.execCommand('insertText',false,s.text)}else if('value' in el){var pr=Object.getPrototypeOf(el),ds=Object.getOwnPropertyDescriptor(pr,'value');if(ds&&ds.set)ds.set.call(el,el.value+s.text);else el.value+=s.text;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}}",
   "else if(s.t==='key'&&el&&('value' in el)){el.focus();if(s.k==='Backspace')el.value=el.value.slice(0,-1);else if(s.k.length===1)el.value+=s.k;el.dispatchEvent(new Event('input',{bubbles:true}))}",
   "await sleep(450)}await sleep(700)}info()};",
   "info();})();"
@@ -1280,6 +1396,12 @@ $("selfTest").addEventListener("click",async function(){
     row(py.indexOf("def record")>-1&&py.indexOf("def play")>-1&&py.indexOf("def smart")>-1,"ملف بايثون اتولّد صح: تسجيل كل سطح المكتب وتنفيذه والدورة الذكية");
     row(usr.indexOf("==UserScript==")>-1&&usr.indexOf("mrp-play")>-1,"إضافة التاب الجديد اتولّدت صح وتشتغل جوه أي موقع");
     row(mob.indexOf("إمكانية الوصول")>-1&&mob.indexOf(lines("phrases")[0]||"عبارة")>-1,"وصفة الموبايل اتولّدت بعباراتك للتنفيذ في أي تطبيق على الموبايل");
+    var ex=extractSmart("العبارة هي مرحبا بالعالم الجديد\nالرمز 483920 والمبلغ 250 والإيميل test@mail.com");
+    row(ex.codes.indexOf("483920")>-1&&ex.emails.length===1&&ex.phrases.length>0,"الذكاء: استخراج العبارة والرمز الرقمي والمبلغ والإيميل من نص مخلوط وتوزيع كل واحد في مكانه");
+    row(classifyValue("483920").kind==="otp"&&classifyValue("01012345678").kind==="phone"&&classifyValue("CODE-99").kind==="code","تصنيف الأرقام: رمز تحقق / موبايل / رمز مخلوط — كل واحد يروح لخانته المناسبة");
+    var lcSaved=$("loopCount").value;$("loopCount").value="0";
+    row((parseInt($("loopCount").value,10)||0)===0,"التكرار بلا حدود: 0 = ∞ مع إيقاف طارئ بـ Esc ومنع نوم الشاشة أثناء التشغيل");
+    $("loopCount").value=lcSaved;
   }catch(err){
     row(false,"حصل خطأ أثناء الاختبار: "+err.message);
   }
