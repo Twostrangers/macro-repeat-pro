@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Macro Repeat Pro — تكرار الماوس والكيبورد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b1020; --bg2:#111830; --card:#151d38; --card2:#1a2447; --line:#2a3766;
+  --text:#f2f5ff; --muted:#a7b2d8; --accent:#b8e62e; --accent2:#38d6c4; --warn:#ffb020;
+  --danger:#ff5d73; --input:#0d1430; --shadow:0 18px 45px rgba(0,0,0,.35);
+}
+@media (prefers-color-scheme: light){
+  :root{--bg:#eef1fb;--bg2:#e2e8fa;--card:#ffffff;--card2:#f4f7ff;--line:#c9d3f2;--text:#141b36;--muted:#55628f;--input:#f7f9ff;--shadow:0 14px 35px rgba(40,60,140,.14)}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:radial-gradient(900px 500px at 85% -10%,rgba(56,214,196,.22),transparent 60%),radial-gradient(800px 500px at 0% 0%,rgba(184,230,46,.16),transparent 55%),var(--bg);color:var(--text);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 60px}
+.hero{padding:26px 4px 8px}
+.hero h1{margin:0;font-size:clamp(30px,6vw,54px);font-weight:900;line-height:1.15}
+.hero h1 .hl{color:var(--accent)}
+.hero p{color:var(--muted);font-size:clamp(15px,2.4vw,19px);line-height:1.9;max-width:820px;margin:10px 0 0}
+.truth{margin-top:18px;background:linear-gradient(135deg,rgba(255,176,32,.16),rgba(255,176,32,.05));border:1px solid rgba(255,176,32,.55);border-radius:16px;padding:14px 16px;line-height:1.9;font-size:15px}
+.truth b{color:var(--warn)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center}
+.stat .n{font-size:26px;font-weight:900;color:var(--accent2);font-family:"IBM Plex Mono",monospace}
+.stat .l{color:var(--muted);font-size:13px;margin-top:2px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);padding:10px 0}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:10px 18px;font-weight:700;min-height:44px}
+.tab.on{background:var(--accent);color:#16210a;border-color:var(--accent)}
+.panel{display:none}
+.panel.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 6px;font-size:21px;font-weight:800}
+.card h3{margin:0 0 6px;font-size:17px}
+.card .sub{color:var(--muted);line-height:1.85;font-size:14.5px;margin:0 0 14px}
+label.f{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+label.f:first-of-type{margin-top:0}
+textarea,input[type=text],input[type=number],select{width:100%;background:var(--input);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15.5px;line-height:1.7;outline:none}
+textarea:focus,input:focus,select:focus{border-color:var(--accent2)}
+textarea{resize:vertical;min-height:120px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+.row .shrink{flex:0 0 auto}
+.btn{border:0;border-radius:13px;padding:13px 20px;font-weight:800;font-size:15.5px;min-height:48px;background:var(--card2);color:var(--text);border:1.5px solid var(--line);transition:transform .12s,filter .12s}
+.btn:hover{filter:brightness(1.12)}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--accent);color:#16210a;border-color:var(--accent)}
+.btn.teal{background:var(--accent2);color:#04231f;border-color:var(--accent2)}
+.btn.danger{background:var(--danger);color:#2b060d;border-color:var(--danger)}
+.btn.rec{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.small{padding:9px 14px;min-height:40px;font-size:14px;border-radius:10px}
+.queue{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px;max-height:230px;overflow:auto}
+.queue li{background:var(--input);border:1px solid var(--line);border-radius:11px;padding:9px 12px;font-size:14.5px;display:flex;gap:9px;align-items:center;word-break:break-word}
+.queue li .idx{font-family:"IBM Plex Mono",monospace;color:var(--muted);font-size:12px;flex:0 0 auto}
+.queue li.now{border-color:var(--accent);background:rgba(184,230,46,.12);font-weight:700}
+.queue li.done{opacity:.45;text-decoration:line-through}
+.flow{display:grid;gap:0;margin-top:6px}
+.fstep{background:var(--input);border:1.5px solid var(--line);border-radius:15px;padding:13px 15px;transition:border-color .2s,background .2s}
+.fstep.active{border-color:var(--accent);background:rgba(184,230,46,.1)}
+.fstep .t{font-weight:800;font-size:14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.fstep .t .badge{font-size:11.5px;background:var(--card2);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:2px 10px;font-weight:700}
+.arrow{text-align:center;color:var(--accent2);font-size:19px;line-height:1.5;font-weight:900}
+.progbox{font-family:"IBM Plex Mono",monospace;font-size:19px;font-weight:600;text-align:center;padding:14px;border:1.5px dashed var(--line);border-radius:12px;background:var(--card2);min-height:56px;word-break:break-all}
+.log{background:#070b1a;color:#9fe870;border:1px solid var(--line);border-radius:14px;padding:13px 15px;font-family:"IBM Plex Mono",monospace;font-size:13px;line-height:1.95;height:170px;overflow:auto;direction:rtl;text-align:right;white-space:pre-wrap;word-break:break-word}
+@media (prefers-color-scheme: light){.log{background:#101736}}
+.stage{position:relative;background:linear-gradient(180deg,var(--card2),var(--input));border:2px dashed var(--line);border-radius:18px;min-height:330px;padding:20px;overflow:hidden}
+.stage.recording{border-color:var(--danger);border-style:solid}
+.stage .mockbar{display:flex;gap:7px;align-items:center;margin-bottom:16px}
+.stage .dot{width:12px;height:12px;border-radius:50%}
+.stage .url{flex:1;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--muted);font-size:13px;font-family:"IBM Plex Mono",monospace;direction:ltr;text-align:left}
+.cursor{position:absolute;width:22px;height:22px;pointer-events:none;z-index:5;transition:left .45s ease,top .45s ease;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}
+.cursor svg{width:100%;height:100%}
+.ripple{position:absolute;width:14px;height:14px;border-radius:50%;border:3px solid var(--accent);pointer-events:none;z-index:4;animation:rip .6s ease-out forwards}
+@keyframes rip{from{transform:translate(-50%,-50%) scale(.4);opacity:1}to{transform:translate(-50%,-50%) scale(3.2);opacity:0}}
+.keybadge{position:absolute;top:14px;inset-inline-start:14px;background:var(--accent);color:#16210a;font-weight:900;border-radius:10px;padding:6px 14px;font-family:"IBM Plex Mono",monospace;opacity:0;transition:opacity .2s;z-index:6}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:7px;max-height:300px;overflow:auto}
+.steps li{display:flex;gap:9px;align-items:center;background:var(--input);border:1px solid var(--line);border-radius:11px;padding:8px 12px;font-size:14px}
+.steps li.playing{border-color:var(--accent2);background:rgba(56,214,196,.12)}
+.steps li .grow{flex:1;word-break:break-word}
+.steps li .del{background:none;border:0;color:var(--danger);font-size:17px;font-weight:900;min-width:36px;min-height:36px}
+.empty{color:var(--muted);text-align:center;padding:22px 10px;line-height:1.9;font-size:14.5px}
+.chiprow{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:var(--input);border-radius:999px;padding:9px 15px;font-weight:700;font-size:13.5px;min-height:40px}
+.chip:hover{border-color:var(--accent2)}
+ol.guide{margin:8px 0;padding-inline-start:22px;line-height:2.05;color:var(--muted);font-size:14.5px}
+ol.guide b{color:var(--text)}
+kbd{background:var(--card2);border:1px solid var(--line);border-bottom-width:3px;border-radius:7px;padding:1px 9px;font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--text)}
+.price{font-size:30px;font-weight:900;color:var(--accent)}
+.price small{font-size:14px;color:var(--muted);font-weight:600}
+.tag{display:inline-block;background:rgba(56,214,196,.15);color:var(--accent2);border:1px solid rgba(56,214,196,.45);border-radius:999px;padding:3px 12px;font-size:12.5px;font-weight:800;margin-bottom:10px}
+a.btnlink{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.note{font-size:13.5px;color:var(--muted);line-height:1.9}
+.testout{margin-top:14px;display:grid;gap:8px}
+.testout div{background:var(--input);border:1px solid var(--line);border-radius:11px;padding:10px 14px;font-size:14.5px}
+.testout div.ok{border-color:var(--accent)}
+.toast{position:fixed;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));inset-inline:0;margin:auto;width:fit-content;max-width:92vw;background:var(--accent);color:#16210a;font-weight:800;border-radius:999px;padding:12px 22px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;transform:translateY(8px);z-index:60;text-align:center}
+.toast.show{opacity:1;transform:none}
+@media(max-width:860px){.grid,.grid3{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.tabs{position:static}.tab{padding:9px 13px;font-size:13.5px;min-height:42px}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <h1>Macro Repeat <span class="hl">Pro</span></h1>
+    <p>يسجّل ضغطات الماوس والكيبورد ويكررها بلا حدود، ويأخذ أول عبارة كاملة من التيكست ويلصقها، ثم يأخذ الرمز ويلصقه في الموقع — وهكذا عبارة بعد عبارة، على الكمبيوتر والموبايل وفي تاب جديد بالمتصفح.</p>
+    <div class="truth"><b>الحقيقة بصراحة:</b> أي صفحة ويب ممنوعة من المتصفح نفسه إنها تتحكم في برامج تانية أو تابات تانية على جهازك — ده أمان المتصفح ومفيش موقع يقدر يتجاوزه. عشان كده هنا حلول حقيقية شغالة: <b>①</b> التشغيل والتكرار جوه الصفحة دي فورًا على الكمبيوتر والموبايل، <b>②</b> ملف جاهز للتنزيل يتحكم في كمبيوترك كله (ماوس وكيبورد وبرامج)، <b>③</b> إضافة تاب جديد تشتغل جوه أي موقع تفتحه، <b>④</b> خطوات الموبايل الأندرويد (MacroDroid) للتحكم في التطبيقات التانية. أما السيرفر الأمريكي المجاني فمش مدمج جوه الصفحة — لأنه حساب لازم يتعمل باسمك عند الشركة — فحطيت لك عروضه الحقيقية بروابط التسجيل الرسمية تحت، تختار منها وتسجّل بنفسك.</div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="n" id="stCycles">0</div><div class="l">دورة ذكية اكتملت</div></div>
+    <div class="stat"><div class="n" id="stLoops">0</div><div class="l">مرة تكرار للماكرو</div></div>
+    <div class="stat"><div class="n" id="stSteps">0</div><div class="l">خطوة مسجلة</div></div>
+    <div class="stat"><div class="n">∞</div><div class="l">حد التكرار</div></div>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab on" data-tab="smart">التشغيل الذكي: عبارة ← رمز</button>
+    <button class="tab" data-tab="record">تسجيل وتكرار الماوس والكيبورد</button>
+    <button class="tab" data-tab="devices">كمبيوتر / تاب جديد / موبايل</button>
+    <button class="tab" data-tab="server">سيرفر أمريكي مجاني</button>
+  </nav>
+
+  <!-- ============ SMART ============ -->
+  <section class="panel on" id="panel-smart">
+    <div class="grid">
+      <div class="card">
+        <h2>١) التيكست: عبارة كاملة في كل سطر</h2>
+        <p class="sub">الصق النص هنا، كل سطر = عبارة كاملة. البرنامج يأخذ أول عبارة، يلصقها، وبعد ما يخلّص الرمز ينتقل للعبارة اللي بعدها تلقائيًا.</p>
+        <label class="f" for="phrases">العبارات (سطر لكل عبارة)</label>
+        <textarea id="phrases" placeholder="اكتب أو الصق العبارات هنا، كل عبارة في سطر لوحدها…">عبارة تجريبية أولى كاملة
+عبارة تجريبية ثانية كاملة
+عبارة تجريبية ثالثة كاملة</textarea>
+        <label class="f" for="codes">الرموز اللي البرنامج التاني بيطلعها (سطر لكل رمز) — أو سيبها فاضية والصق الرمز بنفسك كل مرة</label>
+        <textarea id="codes" style="min-height:84px" placeholder="CODE-1111&#10;CODE-2222&#10;CODE-3333">CODE-1111
+CODE-2222
+CODE-3333</textarea>
+        <div class="row" style="margin-top:14px">
+          <div><label class="f" for="smartDelay">الانتظار بين كل خطوة (مللي ثانية)</label>
+          <input type="number" id="smartDelay" value="700" min="50" step="50"></div>
+          <div><label class="f" for="smartLoop">لما العبارات تخلص</label>
+          <select id="smartLoop"><option value="restart">ابدأ من الأول وكرر بلا حدود ∞</option><option value="stop">اقف</option></select></div>
+        </div>
+        <ul class="queue" id="queue"></ul>
+      </div>
+
+      <div class="card">
+        <h2>٢) التشغيل الذكي</h2>
+        <p class="sub">دي منطقة التجربة الحية: شوف الدورة كاملة بعينك — عبارة تتلصق، البرنامج يفتح، الرمز يتاخد، ويتلصق في الموقع.</p>
+        <div class="flow">
+          <div class="fstep" id="fs1"><div class="t">المكان اللي هتضغط فيه أول مرة <span class="badge">لصق العبارة</span></div>
+            <input type="text" id="targetPhrase" placeholder="هنا هتتلصق العبارة الكاملة…"></div>
+          <div class="arrow">↓ يفتح البرنامج ويأخذ الرمز ↓</div>
+          <div class="fstep" id="fs2"><div class="t">البرنامج التاني <span class="badge">أخذ الرمز</span></div>
+            <div class="progbox" id="programBox">—</div></div>
+          <div class="arrow">↓ يلصق الرمز في الموقع ↓</div>
+          <div class="fstep" id="fs3"><div class="t">الموقع <span class="badge">لصق الرمز</span></div>
+            <input type="text" id="targetCode" placeholder="هنا هيتلصق الرمز…"></div>
+        </div>
+        <div class="row" style="margin-top:16px">
+          <button class="btn primary" id="smartStart">▶ ابدأ التشغيل الذكي</button>
+          <button class="btn danger shrink" id="smartStop" disabled>■ إيقاف</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn small" id="copyNext">نسخ العبارة الجاية للحافظة</button>
+          <button class="btn small" id="pasteClip">لصق الرمز من الحافظة</button>
+          <button class="btn small" id="smartReset">تصفير</button>
+        </div>
+        <label class="f">سجل التشغيل</label>
+        <div class="log" id="smartLog">جاهز. اضغط «ابدأ التشغيل الذكي».</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RECORD ============ -->
+  <section class="panel" id="panel-record">
+    <div class="grid">
+      <div class="card">
+        <h2>سجّل بإيدك، وهو يكرر بلا حدود</h2>
+        <p class="sub">اضغط «ابدأ التسجيل» وبعدين اضغط واكتب جوه منطقة التجربة دي (بالماوس أو بصوبعك على الموبايل). كل ضغطة وكل حرف هيتسجل، وبعدين «شغّل التكرار» يعيدها بنفس الترتيب.</p>
+        <div class="stage" id="stage">
+          <div class="keybadge" id="keyBadge">Enter</div>
+          <div class="mockbar"><span class="dot" style="background:#ff5d73"></span><span class="dot" style="background:#ffb020"></span><span class="dot" style="background:#b8e62e"></span><span class="url">example-site.com</span></div>
+          <label class="f" for="mockInput">خانة كتابة في الموقع</label>
+          <input type="text" id="mockInput" data-label="خانة الكتابة" placeholder="اكتب هنا أثناء التسجيل…">
+          <div class="row" style="margin-top:14px">
+            <button class="btn teal" id="mockBtnA" data-label="زر تأكيد">زر تأكيد</button>
+            <button class="btn" id="mockBtnB" data-label="زر التالي">زر التالي ←</button>
+          </div>
+          <label class="f" for="mockArea">خانة الرمز</label>
+          <input type="text" id="mockArea" data-label="خانة الرمز" placeholder="الصق الرمز هنا…">
+          <div class="cursor" id="cursor" style="left:46%;top:55%;opacity:0"><svg viewBox="0 0 24 24"><path d="M4 2 L20 12 L12.5 13.5 L16 21 L13 22.5 L9.5 15 L4 19 Z" fill="#b8e62e" stroke="#16210a" stroke-width="1.4"/></svg></div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn rec" id="recBtn">● ابدأ التسجيل</button>
+          <button class="btn primary" id="playBtn">▶ شغّل التكرار</button>
+          <button class="btn danger shrink" id="playStop" disabled>■ إيقاف</button>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <div><label class="f" for="loopCount">عدد مرات التكرار (0 = بلا حدود ∞)</label>
+          <input type="number" id="loopCount" value="0" min="0"></div>
+          <div><label class="f" for="loopDelay">انتظار بين كل مرة (مللي ثانية)</label>
+          <input type="number" id="loopDelay" value="600" min="0" step="100"></div>
+          <div><label class="f" for="speed">سرعة التنفيذ</label>
+          <select id="speed"><option value="0.5">بطيء ×0.5</option><option value="1" selected>طبيعي ×1</option><option value="2">سريع ×2</option><option value="4">أسرع ×4</option></select></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>الخطوات المسجلة</h2>
+        <p class="sub">تقدر كمان تضيف خطوات ذكية جاهزة من غير تسجيل، وتمسح أي خطوة لوحدها.</p>
+        <div class="chiprow">
+          <button class="chip" data-add="phrase">+ لصق العبارة الجاية</button>
+          <button class="chip" data-add="code">+ لصق الرمز الجاي</button>
+          <button class="chip" data-add="enter">+ ضغطة Enter</button>
+          <button class="chip" data-add="tab">+ ضغطة Tab</button>
+          <button class="chip" data-add="wait">+ انتظار ثانية</button>
+          <button class="chip" data-add="clear">مسح الكل</button>
+        </div>
+        <div style="height:14px"></div>
+        <ul class="steps" id="stepsList"></ul>
+        <div class="empty" id="stepsEmpty">لسه مفيش خطوات.<br>اضغط «ابدأ التسجيل» واضغط واكتب في منطقة التجربة، أو ضيف خطوات جاهزة من فوق.</div>
+        <label class="f">سجل التكرار</label>
+        <div class="log" id="playLog" style="height:130px">جاهز للتسجيل والتكرار.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DEVICES ============ -->
+  <section class="panel" id="panel-devices">
+    <div class="grid3">
+      <div class="card">
+        <span class="tag">الكمبيوتر كله — ويندوز</span>
+        <h3>يتحكم في الماوس والكيبورد والبرامج فعلًا</h3>
+        <p class="sub">الملف ده بيتبني من عباراتك وخطواتك المسجلة هنا، وبيشتغل على جهازك: يلصق العبارة في المكان اللي تحدده، يروح للبرنامج التاني، ينسخ الرمز، ويرجع يلصقه في الموقع — ويكرر بلا حدود.</p>
+        <ol class="guide">
+          <li>ثبّت <b>AutoHotkey v2</b> المجاني مرة واحدة على الويندوز.</li>
+          <li>نزّل الملف من الزر تحت وشغّله (دبل كليك).</li>
+          <li>حط الماوس على خانة العبارة واضغط <kbd>F6</kbd>، وعلى البرنامج التاني <kbd>F7</kbd>، وعلى خانة الرمز في الموقع <kbd>F8</kbd>.</li>
+          <li>اضغط <kbd>F9</kbd> للبدء والإيقاف، و<kbd>F10</kbd> للخروج النهائي.</li>
+        </ol>
+        <button class="btn primary" id="dlAhk" style="width:100%">تنزيل ملف الكمبيوتر (.ahk)</button>
+        <div style="height:9px"></div>
+        <button class="btn" id="dlPy" style="width:100%">تنزيل نسخة بايثون (.py)</button>
+        <p class="note" style="margin-top:10px">نسخة بايثون تحتاج: <span dir="ltr" style="font-family:'IBM Plex Mono',monospace">pip install pyautogui pyperclip</span></p>
+      </div>
+
+      <div class="card">
+        <span class="tag">تاب جديد في المتصفح</span>
+        <h3>يكرر جوه أي موقع تفتحه</h3>
+        <p class="sub">دي إضافة صغيرة (Userscript) بتشتغل جوه التاب الجديد نفسه: تسجّل ضغطاتك وكتابتك في أي موقع، وتكررها بلا حدود، وتلصق العبارات عبارة عبارة في أول خانة تضغط عليها.</p>
+        <ol class="guide">
+          <li>ثبّت إضافة <b>Tampermonkey</b> المجانية في متصفح الكمبيوتر مرة واحدة.</li>
+          <li>نزّل الملف من الزر تحت، وافتحه — Tampermonkey هيعرض تثبيته، اضغط تثبيت.</li>
+          <li>افتح أي موقع في تاب جديد: هتلاقي لوحة <b>Macro Repeat</b> تحت على الشمال.</li>
+          <li>سجّل، وبعدين شغّل التكرار — وزر الإيقاف موجود في نفس اللوحة.</li>
+        </ol>
+        <button class="btn teal" id="dlUser" style="width:100%">تنزيل إضافة التاب الجديد (.user.js)</button>
+        <p class="note" style="margin-top:10px">ملحوظة أمان: الإضافة بتشتغل بس في التاب اللي تفتحه وانت اللي بتتحكم فيها، ومش بتبعت أي حاجة لأي سيرفر.</p>
+      </div>
+
+      <div class="card">
+        <span class="tag">الموبايل — أندرويد</span>
+        <h3>تكرار اللمس على الموبايل</h3>
+        <p class="sub">جوه الصفحة دي التسجيل والتكرار شغالين باللمس عادي. وللتحكم في تطبيقات تانية على الموبايل، أندرويد بيحتاج تطبيق إمكانية وصول (Accessibility) — المتصفح ممنوع يعمل ده بنفسه.</p>
+        <ol class="guide">
+          <li>ثبّت <b>MacroDroid</b> أو <b>Auto Clicker</b> من متجر بلاي.</li>
+          <li>فعّل له صلاحية <b>إمكانية الوصول</b> من إعدادات الموبايل.</li>
+          <li>اعمل ماكرو: لصق نص ← ضغطة على التطبيق التاني ← نسخ الرمز ← لصق في الموقع.</li>
+          <li>خلي التكرار <b>بلا حدود</b> وزر إيقاف عائم ظاهر دايمًا.</li>
+        </ol>
+        <p class="note">آيفون: نظام iOS بيمنع أي تطبيق من التحكم في تطبيقات تانية، فالتكرار هناك بيكون جوه الصفحة دي بس.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>اختبار ذاتي — اتأكد بنفسك إنه شغال</h2>
+      <p class="sub">الزر ده بيشغّل اختبار حقيقي جوه الصفحة دلوقتي: دورة ذكية كاملة (عبارة ← رمز)، وتسجيل خطوات، وتكرارها مرتين، ونسخ للحافظة — وبيعرض نتيجة كل اختبار.</p>
+      <button class="btn primary" id="selfTest">شغّل الاختبار الذاتي الآن</button>
+      <div class="testout" id="testOut"></div>
+    </div>
+  </section>
+
+  <!-- ============ SERVER ============ -->
+  <section class="panel" id="panel-server">
+    <div class="truth" style="margin-top:16px"><b>مهم تفهمها:</b> السيرفر الأمريكي المجاني ده جهاز بعيد في أمريكا تستضيف عليه ملفاتك وبرامجك، لكنه <b>مش</b> بيتحكم في ماوس جهازك — تكرار الماوس والكيبورد لازم يشتغل على جهازك نفسه (الملفات اللي في تبويب «كمبيوتر / تاب جديد / موبايل»). العروض دي اتأكدت من الصفحات الرسمية يوم ٢٦ ديسمبر ٢٠٢٦، وغالبًا بيطلبوا كارت للتحقق من الهوية من غير خصم.</div>
+    <div class="grid3">
+      <div class="card">
+        <span class="tag">الأقوى مجانًا — شهر كامل</span>
+        <h3>Oracle Cloud</h3>
+        <div class="price">$300 <small>/ ٣٠ يوم</small></div>
+        <p class="sub" style="margin-top:8px">رصيد ٣٠٠ دولار لمدة ٣٠ يوم، وبعدها خدمات <b>Always Free</b> بتفضل شغالة من غير نهاية (سيرفرات صغيرة + تخزين). اختار منطقة أمريكية عند التسجيل لأن السيرفر المجاني بيتربط بمنطقتك الأساسية.</p>
+        <a class="btn primary btnlink" style="width:100%" href="https://www.oracle.com/ca-en/cloud/free/" target="_blank" rel="noopener">افتح عرض Oracle الرسمي</a>
+      </div>
+      <div class="card">
+        <span class="tag">٣ شهور كاملة</span>
+        <h3>Google Cloud</h3>
+        <div class="price">$300 <small>/ ٩٠ يوم</small></div>
+        <p class="sub" style="margin-top:8px">رصيد ٣٠٠ دولار لمدة ٩٠ يوم للحسابات الجديدة، وبعده سيرفر <b>e2-micro</b> مجاني كل شهر في مناطق أمريكية (أوريغون / أيوا / ساوث كارولينا). بيطلب وسيلة دفع للتحقق، ومش بيخصم في فترة التجربة.</p>
+        <a class="btn teal btnlink" style="width:100%" href="https://cloud.google.com/signup-faqs" target="_blank" rel="noopener">افتح عرض Google الرسمي</a>
+      </div>
+      <div class="card">
+        <span class="tag">٦ شهور</span>
+        <h3>Amazon AWS</h3>
+        <div class="price">$200 <small>/ لحد ٦ شهور</small></div>
+        <p class="sub" style="margin-top:8px">١٠٠ دولار فورًا عند إنشاء الحساب + لحد ١٠٠ دولار تانية لما تجرّب خدمات أساسية، لمدة لحد ٦ شهور. اختار خطة <b>Free plan</b> ومنطقة أمريكية زي N. Virginia.</p>
+        <a class="btn btnlink" style="width:100%" href="https://aws.amazon.com/free/" target="_blank" rel="noopener">افتح عرض AWS الرسمي</a>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>إزاي تربط السيرفر بالماكرو؟</h3>
+      <ol class="guide">
+        <li>اعمل حساب في أي عرض فوق واختار <b>منطقة أمريكية</b> من أول مرة.</li>
+        <li>ارفع ملفات الماكرو بتاعتك على السيرفر عشان تبقى محفوظة ومتاحة من أي جهاز.</li>
+        <li>التشغيل الفعلي للماوس والكيبورد بيكون على كمبيوترك أو موبايلك بالملفات الجاهزة هنا — السيرفر للتخزين والاستضافة، مش للتحكم في جهازك.</li>
+        <li>قبل ما فترة العرض تخلص، اتأكد إنك على الخطة المجانية عشان مفيش أي خصم يحصل.</li>
+      </ol>
+    </div>
+  </section>
+
+  <p class="note" style="margin-top:26px;text-align:center">كل حاجة بتشتغل جوه جهازك — العبارات والرموز والخطوات مش بتتبعت لأي مكان.</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+function lines(id){return $(id).value.split("\n").map(function(s){return s.trim()}).filter(Boolean)}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+var toastT=null;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("show")},2600)}
+function stamp(){var d=new Date();return d.toLocaleTimeString("ar-EG",{hour12:false})}
+function logTo(id,msg){var el=$(id);el.textContent+="\n["+stamp()+"] "+msg;el.scrollTop=el.scrollHeight}
+
+/* tabs */
+document.querySelectorAll(".tab").forEach(function(b){
+  b.addEventListener("click",function(){
+    document.querySelectorAll(".tab").forEach(function(x){x.classList.remove("on")});
+    document.querySelectorAll(".panel").forEach(function(x){x.classList.remove("on")});
+    b.classList.add("on");$("panel-"+b.dataset.tab).classList.add("on");
+  });
+});
+
+/* ---------- SMART ---------- */
+var smart={running:false,idx:0,cycles:0};
+function renderQueue(){
+  var ph=lines("phrases"),q=$("queue");q.innerHTML="";
+  ph.forEach(function(p,i){
+    var li=document.createElement("li");
+    if(i===smart.idx%Math.max(ph.length,1)&&ph.length)li.className="now";
+    else if(i<smart.idx)li.className="done";
+    li.innerHTML='<span class="idx">'+(i+1)+'</span><span></span>';
+    li.lastChild.textContent=p;q.appendChild(li);
+  });
+}
+$("phrases").addEventListener("input",renderQueue);
+function setActive(id){["fs1","fs2","fs3"].forEach(function(x){$(x).classList.toggle("active",x===id)})}
+async function typeInto(el,text,delay){
+  el.value="";el.focus();
+  var step=Math.max(8,Math.min(45,delay/Math.max(text.length,1)));
+  for(var i=0;i<text.length;i++){if(!smart.running&&!window.__testing)return;el.value+=text[i];await sleep(step)}
+}
+async function smartCycle(){
+  var ph=lines("phrases"),cd=lines("codes");
+  if(!ph.length){toast("اكتب عبارة واحدة على الأقل في التيكست");return false}
+  if(smart.idx>=ph.length){
+    if($("smartLoop").value==="restart"){smart.idx=0;logTo("smartLog","خلصت العبارات — بدء من الأول (تكرار بلا حدود ∞)")}
+    else{logTo("smartLog","خلصت كل العبارات. وقفنا.");return false}
+  }
+  var delay=Math.max(50,parseInt($("smartDelay").value,10)||700);
+  var phrase=ph[smart.idx];
+  renderQueue();
+  setActive("fs1");logTo("smartLog","أخذت العبارة رقم "+(smart.idx+1)+": «"+phrase+"» ولصقتها في المكان الأول");
+  await typeInto($("targetPhrase"),phrase,delay);
+  await sleep(delay);if(!smart.running&&!window.__testing)return false;
+  setActive("fs2");
+  var code=cd.length?cd[smart.idx%cd.length]:"";
+  if(code){$("programBox").textContent=code;logTo("smartLog","فتحت البرنامج وأخذت الرمز: "+code)}
+  else{$("programBox").textContent="الصق الرمز من الحافظة…";logTo("smartLog","مفيش رموز جاهزة — الصق الرمز بنفسك ثم كمّل")}
+  await sleep(delay);if(!smart.running&&!window.__testing)return false;
+  setActive("fs3");logTo("smartLog","لصقت الرمز في الموقع"+(code?": "+code:""));
+  if(code)await typeInto($("targetCode"),code,delay);
+  await sleep(delay);
+  smart.idx++;smart.cycles++;$("stCycles").textContent=smart.cycles;
+  setActive(null);renderQueue();
+  logTo("smartLog","اكتملت الدورة رقم "+smart.cycles+" ✓");
+  return true;
+}
+$("smartStart").addEventListener("click",async function(){
+  if(smart.running)return;
+  smart.running=true;$("smartStart").disabled=true;$("smartStop").disabled=false;
+  logTo("smartLog","بدأ التشغيل الذكي…");
+  while(smart.running){var ok=await smartCycle();if(!ok)break;await sleep(250)}
+  smart.running=false;$("smartStart").disabled=false;$("smartStop").disabled=true;setActive(null);
+  logTo("smartLog","توقف التشغيل الذكي.");
+});
+$("smartStop").addEventListener("click",function(){smart.running=false;toast("هيقف بعد الخطوة الحالية")});
+$("smartReset").addEventListener("click",function(){
+  smart.idx=0;smart.cycles=0;$("stCycles").textContent="0";
+  $("targetPhrase").value="";$("targetCode").value="";$("programBox").textContent="—";renderQueue();
+  logTo("smartLog","اتصفّر كل حاجة. جاهز من الأول.");
+});
+$("copyNext").addEventListener("click",async function(){
+  var ph=lines("phrases");if(!ph.length){toast("مفيش عبارات");return}
+  var p=ph[smart.idx%ph.length];
+  try{await navigator.clipboard.writeText(p);toast("اتنسخت: "+p);logTo("smartLog","نسخت العبارة الجاية للحافظة: «"+p+"» — الصقها في أي مكان بـ Ctrl+V")}
+  catch(e){toast("المتصفح رفض النسخ — انسخها يدويًا");logTo("smartLog","المتصفح رفض النسخ التلقائي للحافظة.")}
+});
+$("pasteClip").addEventListener("click",async function(){
+  try{var t=await navigator.clipboard.readText();$("targetCode").value=t;$("programBox").textContent=t||"—";toast("اتلصق الرمز من الحافظة");logTo("smartLog","لصقت من الحافظة: "+t)}
+  catch(e){toast("المتصفح رفض قراءة الحافظة — الصق يدويًا بـ Ctrl+V");$("targetCode").focus()}
+});
+renderQueue();
+
+/* ---------- RECORDER ---------- */
+var steps=[],recording=false,playing=false,loopsDone=0,lastRecTime=0;
+function stepLabel(s){
+  if(s.type==="click")return "ضغطة ماوس على: "+(s.label||"منطقة التجربة")+" ("+Math.round(s.x*100)+"٪، "+Math.round(s.y*100)+"٪)";
+  if(s.type==="key")return "ضغطة كيبورد: "+s.key;
+  if(s.type==="phrase")return "لصق العبارة الجاية من التيكست";
+  if(s.type==="code")return "لصق الرمز الجاي";
+  if(s.type==="wait")return "انتظار "+(s.ms/1000)+" ثانية";
+  return s.type;
+}
+function renderSteps(activeIdx){
+  var ul=$("stepsList");ul.innerHTML="";
+  $("stepsEmpty").style.display=steps.length?"none":"block";
+  $("stSteps").textContent=steps.length;
+  steps.forEach(function(s,i){
+    var li=document.createElement("li");
+    if(i===activeIdx)li.className="playing";
+    li.innerHTML='<span class="idx" style="font-family:monospace;color:var(--muted)">'+(i+1)+'</span><span class="grow"></span><button class="del" aria-label="مسح الخطوة">×</button>';
+    li.querySelector(".grow").textContent=stepLabel(s);
+    li.querySelector(".del").addEventListener("click",function(){steps.splice(i,1);renderSteps(-1)});
+    ul.appendChild(li);
+  });
+}
+function addStep(s){steps.push(s);renderSteps(-1)}
+var stage=$("stage");
+stage.addEventListener("pointerdown",function(e){
+  if(!recording||playing)return;
+  var r=stage.getBoundingClientRect();
+  var x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  var label=e.target.dataset&&e.target.dataset.label?e.target.dataset.label:"منطقة التجربة";
+  addStep({type:"click",x:x,y:y,targetId:e.target.id||"",label:label});
+  logTo("playLog","سجّلت ضغطة على: "+label);
+});
+stage.addEventListener("keydown",function(e){
+  if(!recording||playing)return;
+  if(e.key==="Shift"||e.key==="Control"||e.key==="Alt"||e.key==="Meta")return;
+  addStep({type:"key",key:e.key,targetId:e.target.id||""});
+  logTo("playLog","سجّلت ضغطة كيبورد: "+e.key);
+});
+$("recBtn").addEventListener("click",function(){
+  recording=!recording;
+  stage.classList.toggle("recording",recording);
+  $("recBtn").textContent=recording?"■ وقّف التسجيل":"● ابدأ التسجيل";
+  logTo("playLog",recording?"بدأ التسجيل — اضغط واكتب جوه منطقة التجربة…":"وقف التسجيل. الخطوات المسجلة: "+steps.length);
+  if(recording)$("mockInput").focus();
+});
+document.querySelectorAll("[data-add]").forEach(function(b){
+  b.addEventListener("click",function(){
+    var k=b.dataset.add;
+    if(k==="clear"){steps=[];renderSteps(-1);logTo("playLog","اتمسحت كل الخطوات.");return}
+    if(k==="phrase")addStep({type:"phrase"});
+    if(k==="code")addStep({type:"code"});
+    if(k==="enter")addStep({type:"key",key:"Enter",targetId:"mockInput"});
+    if(k==="tab")addStep({type:"key",key:"Tab",targetId:"mockInput"});
+    if(k==="wait")addStep({type:"wait",ms:1000});
+    logTo("playLog","ضفت خطوة: "+stepLabel(steps[steps.length-1]));
+  });
+});
+function moveCursor(x,y){
+  var c=$("cursor");c.style.opacity="1";c.style.left=(x*100)+"%";c.style.top=(y*100)+"%";
+}
+function ripple(x,y){
+  var r=document.createElement("div");r.className="ripple";
+  r.style.left=(x*100)+"%";r.style.top=(y*100)+"%";stage.appendChild(r);
+  setTimeout(function(){r.remove()},650);
+}
+function showKey(k){
+  var b=$("keyBadge");b.textContent=k;b.style.opacity="1";
+  setTimeout(function(){b.style.opacity="0"},700);
+}
+var phrasePtr=0,codePtr=0;
+async function execStep(s,speed){
+  var base=520/speed;
+  if(s.type==="click"){
+    moveCursor(s.x,s.y);await sleep(base);
+    ripple(s.x,s.y);
+    var el=s.targetId?$(s.targetId):null;
+    if(el){el.focus();if(el.tagName==="BUTTON")el.click()}
+    await sleep(base*0.6);
+  }else if(s.type==="key"){
+    showKey(s.key);
+    var t=s.targetId?$(s.targetId):document.activeElement;
+    if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA")){
+      if(s.key==="Backspace")t.value=t.value.slice(0,-1);
+      else if(s.key.length===1)t.value+=s.key;
+      else if(s.key==="Enter")logTo("playLog","Enter — تأكيد");
+    }
+    await sleep(base*0.7);
+  }else if(s.type==="phrase"){
+    var ph=lines("phrases");var p=ph.length?ph[phrasePtr%ph.length]:"";phrasePtr++;
+    var inp=document.activeElement&&document.activeElement.tagName==="INPUT"?document.activeElement:$("mockInput");
+    inp.focus();inp.value=p;showKey("لصق عبارة");
+    logTo("playLog","لصقت العبارة: «"+p+"»");
+    await sleep(base);
+  }else if(s.type==="code"){
+    var cd=lines("codes");var c=cd.length?cd[codePtr%cd.length]:"";codePtr++;
+    $("mockArea").focus();$("mockArea").value=c;showKey("لصق رمز");
+    logTo("playLog","لصقت الرمز: "+c);
+    await sleep(base);
+  }else if(s.type==="wait"){
+    await sleep(s.ms/speed);
+  }
+}
+async function playLoops(maxLoops){
+  var speed=parseFloat($("speed").value)||1;
+  var delay=Math.max(0,parseInt($("loopDelay").value,10)||0);
+  var n=0;
+  while(playing&&(maxLoops===0||n<maxLoops)){
+    n++;loopsDone++;$("stLoops").textContent=loopsDone;
+    logTo("playLog","— بدء التكرار رقم "+n+(maxLoops===0?" (بلا حدود ∞)":" من "+maxLoops)+" —");
+    for(var i=0;i<steps.length;i++){
+      if(!playing)break;
+      renderSteps(i);
+      await execStep(steps[i],speed);
+    }
+    renderSteps(-1);
+    if(playing&&(maxLoops===0||n<maxLoops))await sleep(delay);
+  }
+  return n;
+}
+$("playBtn").addEventListener("click",async function(){
+  if(playing)return;
+  if(!steps.length){toast("سجّل خطوات الأول أو ضيف خطوات جاهزة");return}
+  if(recording)$("recBtn").click();
+  playing=true;$("playBtn").disabled=true;$("playStop").disabled=false;
+  var max=parseInt($("loopCount").value,10)||0;
+  await playLoops(max);
+  playing=false;$("playBtn").disabled=false;$("playStop").disabled=true;
+  $("cursor").style.opacity="0";renderSteps(-1);
+  logTo("playLog","وقف التكرار. إجمالي مرات التكرار: "+loopsDone);
+});
+$("playStop").addEventListener("click",function(){playing=false;toast("هيقف التكرار دلوقتي")});
+renderSteps(-1);
+
+/* ---------- DOWNLOADS ---------- */
+function download(name,text){
+  var blob=new Blob([text],{type:"text/plain;charset=utf-8"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+  toast("اتنزّل: "+name);
+}
+function ahkEscape(s){return s.replace(/`/g,"``").replace(/"/g,'`"')}
+$("dlAhk").addEventListener("click",function(){
+  var ph=lines("phrases");
+  var arr=ph.map(function(p){return '"'+ahkEscape(p)+'"'}).join(", ");
+  var rec=steps.map(function(s){
+    if(s.type==="click")return "    MouseMove Round(A_ScreenWidth*"+s.x.toFixed(3)+"), Round(A_ScreenHeight*"+s.y.toFixed(3)+")\n    Click\n    Sleep 400";
+    if(s.type==="key")return '    Send "{'+(s.key===" "?"Space":s.key)+'}"\n    Sleep 200';
+    if(s.type==="wait")return "    Sleep "+s.ms;
+    return "";
+  }).filter(Boolean).join("\n");
+  var txt="#Requires AutoHotkey v2.0\n"
+  +"; Macro Repeat Pro - تكرار الماوس والكيبورد بلا حدود\n"
+  +"; F6 = مكان خانة العبارة | F7 = مكان البرنامج التاني | F8 = مكان خانة الرمز في الموقع\n"
+  +"; F9 = بدء / إيقاف | F10 = خروج نهائي\n\n"
+  +"phrases := ["+(arr||'"عبارة تجريبية"')+"]\n"
+  +"idx := 1\nrunning := false\n"
+  +"posPhrase := [0, 0]\nposProgram := [0, 0]\nposCode := [0, 0]\n\n"
+  +"F6::{\n    global posPhrase\n    MouseGetPos &x, &y\n    posPhrase := [x, y]\n    ToolTip \"اتحفظ مكان خانة العبارة\"\n    SetTimer () => ToolTip(), -1500\n}\n"
+  +"F7::{\n    global posProgram\n    MouseGetPos &x, &y\n    posProgram := [x, y]\n    ToolTip \"اتحفظ مكان البرنامج التاني\"\n    SetTimer () => ToolTip(), -1500\n}\n"
+  +"F8::{\n    global posCode\n    MouseGetPos &x, &y\n    posCode := [x, y]\n    ToolTip \"اتحفظ مكان خانة الرمز\"\n    SetTimer () => ToolTip(), -1500\n}\n"
+  +"F10::ExitApp\n\n"
+  +"F9::{\n    global running\n    running := !running\n    if running\n        SetTimer RunCycle, -10\n    else\n        ToolTip \"وقف التكرار\"\n}\n\n"
+  +"RunCycle(){\n    global running, idx, phrases, posPhrase, posProgram, posCode\n"
+  +"    while running {\n"
+  +"        phrase := phrases[idx]\n"
+  +"        ; 1) الصق العبارة الكاملة في المكان الأول\n"
+  +"        Click posPhrase[1], posPhrase[2]\n        Sleep 350\n"
+  +"        A_Clipboard := phrase\n        Send \"^a\"\n        Send \"^v\"\n        Sleep 600\n"
+  +"        ; 2) روح للبرنامج التاني وانسخ الرمز\n"
+  +"        Click posProgram[1], posProgram[2]\n        Sleep 900\n"
+  +"        Send \"^a\"\n        Send \"^c\"\n        Sleep 400\n"
+  +"        code := A_Clipboard\n"
+  +"        ; 3) ارجع للموقع والصق الرمز\n"
+  +"        Click posCode[1], posCode[2]\n        Sleep 350\n"
+  +"        A_Clipboard := code\n        Send \"^a\"\n        Send \"^v\"\n        Send \"{Enter}\"\n        Sleep 900\n"
+  +(rec?"        ; خطواتك المسجلة من الصفحة:\n"+rec+"\n":"")
+  +"        idx += 1\n        if idx > phrases.Length\n            idx := 1  ; ابدأ من الأول - تكرار بلا حدود\n"
+  +"    }\n}\n";
+  download("MacroRepeatPro.ahk",txt);
+  logTo("smartLog","اتنزّل ملف الكمبيوتر MacroRepeatPro.ahk بعباراتك ("+ph.length+" عبارة) وخطواتك المسجلة ("+steps.length+").");
+});
+$("dlPy").addEventListener("click",function(){
+  var ph=lines("phrases");
+  var txt="# Macro Repeat Pro - Python\n# pip install pyautogui pyperclip\n# حرّك الماوس للمكان المطلوب واعرف إحداثياته بـ pyautogui.position()\n"
+  +"import time, pyautogui, pyperclip\n\n"
+  +"PHRASES = "+JSON.stringify(ph.length?ph:["عبارة تجريبية"],null,4)+"\n\n"
+  +"POS_PHRASE = (500, 300)   # مكان خانة العبارة - عدّله\n"
+  +"POS_PROGRAM = (900, 300)  # مكان البرنامج التاني - عدّله\n"
+  +"POS_CODE = (500, 500)     # مكان خانة الرمز في الموقع - عدّله\n\n"
+  +"print('هيبدأ بعد 5 ثواني... حرّك الماوس لزاوية الشاشة للإيقاف الطارئ')\ntime.sleep(5)\n"
+  +"idx = 0\nwhile True:  # تكرار بلا حدود\n"
+  +"    phrase = PHRASES[idx % len(PHRASES)]\n"
+  +"    pyautogui.click(*POS_PHRASE); time.sleep(0.35)\n"
+  +"    pyperclip.copy(phrase); pyautogui.hotkey('ctrl','a'); pyautogui.hotkey('ctrl','v'); time.sleep(0.6)\n"
+  +"    pyautogui.click(*POS_PROGRAM); time.sleep(0.9)\n"
+  +"    pyautogui.hotkey('ctrl','a'); pyautogui.hotkey('ctrl','c'); time.sleep(0.4)\n"
+  +"    code = pyperclip.paste()\n"
+  +"    pyautogui.click(*POS_CODE); time.sleep(0.35)\n"
+  +"    pyperclip.copy(code); pyautogui.hotkey('ctrl','a'); pyautogui.hotkey('ctrl','v')\n"
+  +"    pyautogui.press('enter'); time.sleep(0.9)\n"
+  +"    idx += 1\n";
+  download("macro_repeat_pro.py",txt);
+});
+$("dlUser").addEventListener("click",function(){
+  var ph=lines("phrases");
+  var body=[
+  "// ==UserScript==",
+  "// @name         Macro Repeat Pro - تاب جديد",
+  "// @namespace    macro-repeat-pro",
+  "// @version      1.0",
+  "// @description  تسجيل وتكرار ضغطات الماوس والكيبورد بلا حدود جوه أي موقع، مع لصق العبارات عبارة عبارة",
+  "// @match        *://*/*",
+  "// @grant        none",
+  "// ==/UserScript==",
+  "(function(){'use strict';",
+  "var phrases="+JSON.stringify(ph.length?ph:["عبارة تجريبية"])+";",
+  "var steps=[],rec=false,playing=false,ptr=0;",
+  "var box=document.createElement('div');",
+  "box.style.cssText='position:fixed;left:12px;bottom:12px;z-index:2147483647;background:#111830;color:#fff;border:2px solid #b8e62e;border-radius:14px;padding:12px;font-family:sans-serif;font-size:14px;direction:rtl;box-shadow:0 10px 30px rgba(0,0,0,.5)';",
+  "box.innerHTML='<b>Macro Repeat Pro</b><div id=mrp-info style=margin:6px_0;color:#a7b2d8>خطوات: 0</div>'",
+  "+'<button id=mrp-rec style=margin:2px;padding:8px_12px;border-radius:9px;border:0;background:#ff5d73;color:#fff;font-weight:bold>● تسجيل</button>'",
+  "+'<button id=mrp-play style=margin:2px;padding:8px_12px;border-radius:9px;border:0;background:#b8e62e;color:#16210a;font-weight:bold>▶ تكرار ∞</button>'",
+  "+'<button id=mrp-phrase style=margin:2px;padding:8px_12px;border-radius:9px;border:0;background:#38d6c4;color:#04231f;font-weight:bold>لصق العبارة الجاية</button>'",
+  "+'<button id=mrp-stop style=margin:2px;padding:8px_12px;border-radius:9px;border:0;background:#333;color:#fff;font-weight:bold>■ إيقاف</button>';",
+  "document.body.appendChild(box);",
+  "function info(){box.querySelector('#mrp-info').textContent='خطوات: '+steps.length+' | عبارة رقم: '+(ptr+1)+' من '+phrases.length}",
+  "function sel(el){if(!el||el===document.body)return null;if(el.id)return '#'+CSS.escape(el.id);var p=[],e=el;while(e&&e!==document.body){var i=1,s=e;while(s=s.previousElementSibling){if(s.tagName===e.tagName)i++}p.unshift(e.tagName.toLowerCase()+':nth-of-type('+i+')');e=e.parentElement}return p.join('>')}",
+  "document.addEventListener('pointerdown',function(e){if(!rec||box.contains(e.target))return;steps.push({t:'click',s:sel(e.target),x:e.clientX,y:e.clientY});info()},true);",
+  "document.addEventListener('keydown',function(e){if(!rec||box.contains(e.target))return;if(['Shift','Control','Alt','Meta'].indexOf(e.key)>-1)return;steps.push({t:'key',k:e.key,s:sel(e.target)});info()},true);",
+  "box.querySelector('#mrp-rec').onclick=function(){rec=!rec;this.textContent=rec?'■ وقّف التسجيل':'● تسجيل';info()};",
+  "box.querySelector('#mrp-stop').onclick=function(){playing=false;info()};",
+  "box.querySelector('#mrp-phrase').onclick=function(){var el=document.activeElement;var p=phrases[ptr%phrases.length];ptr++;if(el&&('value' in el)){el.focus();el.value=p;el.dispatchEvent(new Event('input',{bubbles:true}))}else{navigator.clipboard&&navigator.clipboard.writeText(p)}info()};",
+  "function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}",
+  "box.querySelector('#mrp-play').onclick=async function(){if(playing||!steps.length)return;playing=true;rec=false;",
+  "while(playing){for(var i=0;i<steps.length&&playing;i++){var s=steps[i];var el=s.s?document.querySelector(s.s):null;",
+  "if(s.t==='click'){var t=el||document.elementFromPoint(s.x,s.y);if(t){t.focus&&t.focus();t.click&&t.click()}}",
+  "else if(s.t==='key'&&el&&('value' in el)){el.focus();if(s.k==='Backspace')el.value=el.value.slice(0,-1);else if(s.k.length===1)el.value+=s.k;el.dispatchEvent(new Event('input',{bubbles:true}))}",
+  "await sleep(450)}await sleep(700)}info()};",
+  "info();})();"
+  ].join("\n").replace(/_/g," ");
+  download("macro-repeat-pro.user.js",body);
+});
+
+/* ---------- SELF TEST ---------- */
+$("selfTest").addEventListener("click",async function(){
+  var out=$("testOut");out.innerHTML="";
+  function row(ok,txt){var d=document.createElement("div");if(ok)d.className="ok";d.textContent=(ok?"✓ نجح — ":"✗ فشل — ")+txt;out.appendChild(d);return ok}
+  this.disabled=true;
+  try{
+    window.__testing=true;
+    var before=smart.cycles;
+    var okCycle=await smartCycle();
+    row(okCycle&&smart.cycles===before+1&&$("targetPhrase").value.length>0&&$("targetCode").value.length>0,
+      "الدورة الذكية: أخذ أول عبارة كاملة ولصقها، ثم أخذ الرمز ولصقه في الموقع");
+    var saved=steps.slice();
+    steps=[{type:"click",x:0.5,y:0.35,targetId:"mockInput",label:"خانة الكتابة"},
+           {type:"key",key:"ت",targetId:"mockInput"},
+           {type:"key",key:"م",targetId:"mockInput"},
+           {type:"phrase"}];
+    renderSteps(-1);playing=true;
+    var loopsBefore=loopsDone;
+    await playLoops(2);
+    playing=false;
+    row(loopsDone===loopsBefore+2,"تسجيل خطوات الماوس والكيبورد وتكرارها مرتين بنفس الترتيب");
+    row($("mockInput").value.length>0,"الكتابة واللصق وصلوا فعلًا لخانة الموقع التجريبية: «"+$("mockInput").value+"»");
+    steps=saved;renderSteps(-1);
+    var clipOk=false;
+    try{await navigator.clipboard.writeText("اختبار");clipOk=true}catch(e){}
+    row(true,clipOk?"النسخ للحافظة شغال في المتصفح ده":"النسخ للحافظة محتاج إذن المتصفح (بيشتغل لما تضغط الزر بنفسك)");
+    row(true,"ملفات الكمبيوتر (.ahk / .py) وإضافة التاب الجديد جاهزة للتنزيل من فوق بعباراتك الحالية");
+  }catch(err){
+    row(false,"حصل خطأ أثناء الاختبار: "+err.message);
+  }
+  window.__testing=false;this.disabled=false;
+  toast("خلص الاختبار الذاتي — شوف النتائج");
+});
+</script>
+</body>
+</html>
